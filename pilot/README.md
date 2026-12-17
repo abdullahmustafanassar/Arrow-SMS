@@ -7,3 +7,7 @@ Run `npm test` with Node 22+. This adds no API routes, public data, production m
 - Repeated submissions do not add duplicate audit entries. Changing an existing attendance value returns a conflict rather than overwriting it. Writes and audit are atomic. A separate Node process verifies persistence after reopening the local file.
 
 Do not use this local SQLite adapter in Vercel production or point it at Turso. Before hosted work, review an equivalent migration and transaction authorization with the dedicated test database; bind verified login to school membership, provide a protected preview, test cross-school and revocation there using fictional records, and document rollback, retention and audit access. No production launch is requested in this PR.
+
+## Private HTTP entry point
+
+`pilot/pilot-http.js` is an unmounted Node handler, used only by a loopback acceptance test with a synthetic session verifier. It requires an injected trusted verifier and uses its school and subject; body/query identity fields are rejected. No unauthenticated route, fixture key, or prototype sign-in is available on Vercel. Protected staging requires a real session verifier with expiry, issuer, audience and revocation validation as applicable; deny-default route mounting, TLS and abuse controls; and a dedicated staging Turso adapter with transactional migrations and fictional fixtures. The loopback adapter is not an authorization claim for hosted SMS.
