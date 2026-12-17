@@ -7,7 +7,6 @@
     "node": "22.x"
   },
   "scripts": {
-    "test": "node --test checks/foundation.test.js"
+    "test": "node --test checks/*.test.js"
   }
 }
-
