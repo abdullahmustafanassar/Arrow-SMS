@@ -8,7 +8,7 @@ const authorized = (header, secret) => typeof secret === 'string' && secret.leng
 
 function databaseEndpoint(raw) {
   if (typeof raw !== 'string') return null;
-  const url = new URL(raw.replace(/^libsql:\/\//, 'https://'));
+  const url = new URL(raw.replace(/^(?:libsql|turso):\/\//, 'https://'));
   if (url.protocol !== 'https:' || !/^[a-z0-9.-]+\.turso\.io$/.test(url.hostname) ||
       url.port || url.username || url.password || url.search || url.hash || url.pathname !== '/') return null;
   return new URL('/v2/pipeline', url);
