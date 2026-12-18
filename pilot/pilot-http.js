@@ -16,7 +16,10 @@ export function createPilotHandler({store,verifySession}={}) {
     const respond=(code,payload)=>{res.statusCode=code;res.end(JSON.stringify(payload));};
     const error=(code,status)=>respond(code,{status});
     if (!writeOps.has(req.url)) return error(404,'not_found');
-    if (req.method!=='POST') return error(405,'method_not_allowed');
+    if (req.method!=='POST') {
+      res.setHeader('Allow','POST');
+      return error(405,'method_not_allowed');
+    }
     const header=req.headers.authorization;
     if (typeof header!=='string' || !/^Bearer [A-Za-z0-9_.~-]{20,750}$/.test(header)) return error(401,'unauthorized');
     let principal;
@@ -36,12 +39,14 @@ export function createPilotHandler({store,verifySession}={}) {
         if (size>1024) return error(413,'size_rejected');
         chunks.push(chunk);
       }
+      if (size!==Number(length)) return error(400,'invalid');
       let body;
       try {body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));}
       catch {return error(400,'invalid');}
       const [expected,invoke]=writeOps.get(req.url);
       if (!body || typeof body!=='object' || Array.isArray(body) ||
-          Object.keys(body).sort().join(',')!==expected ||
+          Object.keys(body).length!==expected.split(',').length ||
+          !expected.split(',').every(key=>Object.hasOwn(body,key)) ||
           !Object.values(body).every(v=>typeof v==='string')) return error(400,'invalid');
       const result=invoke(store,{school:principal.school,subject:principal.subject},body);
       const code=codes.get(result.status);
