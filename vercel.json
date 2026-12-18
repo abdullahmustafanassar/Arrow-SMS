@@ -17,7 +17,42 @@
         {
           "key": "X-Frame-Options",
           "value": "DENY"
-        },
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "sms\\.arrowsolutions-eg\\.com"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-XUCVmiP/a00+OHIXCQdfjBK8LekMt4zVo7ysj7D0mww=' https://www.googletagmanager.com; connect-src https://www.google-analytics.com https://region1.google-analytics.com"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "host",
+          "value": "sms\\.arrowsolutions-eg\\.com"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/(.+)",
+      "headers": [
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
@@ -26,4 +61,3 @@
     }
   ]
 }
-

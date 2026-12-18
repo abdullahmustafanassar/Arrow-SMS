@@ -1,2 +1,103 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Arrow SMS is a school management system in development."><title>Arrow SMS | Student Management System</title><link rel="stylesheet" href="/site.css"></head><body><main><header><span class="brand">Arrow SMS</span> <span class="badge">In development</span></header><h1>Student Management System</h1><p>From admissions to attendance, a planned workspace for school staff and families.</p><section aria-labelledby="pilot"><h2 id="pilot">First pilot</h2><ul><li>Confirm admissions and class placements.</li><li>Record classroom attendance.</li><li>Give authorized guardians access to their linked learner’s record.</li></ul></section><p class="notice">Student accounts and school services are not available on this site yet. Do not send student information.</p></main></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Arrow SMS is a school management system in development."><title>Arrow SMS | Student Management System</title><link rel="stylesheet" href="/site.css"></head><body><main><header><span class="brand">Arrow SMS</span> <span class="badge">In development</span></header><h1>Student Management System</h1><p>From admissions to attendance, a planned workspace for school staff and families.</p><section aria-labelledby="pilot"><h2 id="pilot">First pilot</h2><ul><li>Confirm admissions and class placements.</li><li>Record classroom attendance.</li><li>Give authorized guardians access to their linked learner’s record.</li></ul></section><p class="notice">Student accounts and school services are not available on this site yet. Do not send student information.</p><details data-analytics-controls hidden><summary>Analytics preferences</summary><p>Google Analytics counts visits to this public page only if you allow it. Student and parent areas are not tracked.</p><button type="button" data-analytics-allow aria-pressed="false">Allow analytics</button> <button type="button" data-analytics-deny aria-pressed="true">Keep analytics off</button><p data-analytics-status aria-live="polite">Analytics is off.</p></details></main><script>(() => {
+  'use strict';
+  const origin = 'https://sms.arrowsolutions-eg.com';
+  const measurement = 'G-Y5G6MC1ZS7';
+  const key = 'arrow-sms-analytics:v1';
+  const disable = 'ga-disable-' + measurement;
+  const path = window.location.pathname;
+  if (window.location.origin !== origin || path !== '/') return;
+
+  const controls = document.querySelector('[data-analytics-controls]');
+  const allow = document.querySelector('[data-analytics-allow]');
+  const deny = document.querySelector('[data-analytics-deny]');
+  const status = document.querySelector('[data-analytics-status]');
+  if (!controls || !allow || !deny || !status) return;
+  const permitted = () => !window.location.href.includes("?") && !window.location.href.includes("#") && navigator.globalPrivacyControl !== true
+    && navigator.doNotTrack !== '1' && window.doNotTrack !== '1';
+  const getPreference = () => {
+    try { return localStorage.getItem(key); } catch { return null; }
+  };
+  const setPreference = value => {
+    try { localStorage.setItem(key, value); return getPreference() === value; }
+    catch { return false; }
+  };
+  let active = false;
+  let analyticsScript;
+  const reflect = allowed => {
+    controls.hidden = false;
+    allow.disabled = !permitted();
+    allow.setAttribute('aria-pressed', String(allowed));
+    deny.setAttribute('aria-pressed', String(!allowed));
+    status.textContent = allowed ? 'Analytics is on.' : 'Analytics is off.';
+  };
+  const stop = () => {
+    window[disable] = true;
+    if (active) {
+      window.gtag('consent', 'update', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'});
+      analyticsScript?.remove();
+    }
+    // Prefix and path match this app’s host-only cookies; other Arrow websites are untouched.
+    for (const pair of document.cookie.split(';')) {
+      const name = pair.trim().split('=', 1)[0];
+      if (/^asms_ga(?:_[A-Za-z0-9]+)?$/.test(name)) {
+        document.cookie = name + '=; Max-Age=0; Path=/; SameSite=Lax; Secure';
+      }
+    }
+    active = false;
+    reflect(false);
+  };
+  const start = () => {
+    if (active || !permitted() || getPreference() !== 'allow') return;
+    window[disable] = false;
+    active = true;
+    const fields = {
+      page_location: origin + path,
+      page_referrer: '',
+      page_title: '',
+      ignore_referrer: true,
+    };
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    const gtag = window.gtag;
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'});
+    gtag('consent', 'update', {analytics_storage: 'granted'});
+    gtag('set', {...fields, send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false});
+    gtag('js', new Date());
+    gtag('config', measurement, {
+      ...fields, send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+      cookie_domain: 'none', cookie_prefix: 'asms', cookie_path: '/', cookie_flags: 'SameSite=Lax;Secure', cookie_expires: 60 * 60 * 24 * 90,
+    });
+    gtag('event', 'page_view', {...fields, send_to: measurement});
+    analyticsScript = document.createElement('script');
+    analyticsScript.async = true;
+    analyticsScript.referrerPolicy = 'no-referrer';
+    analyticsScript.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurement;
+    document.head.appendChild(analyticsScript);
+    reflect(true);
+  };
+  window[disable] = true;
+  allow.addEventListener('click', () => {
+    if (permitted() && setPreference('allow')) {
+      // After revocation the already-loaded external library cannot be unloaded reliably.
+      // A clean document is required before turning collection on again.
+      if (analyticsScript) window.location.reload();
+      else start();
+    }
+  });
+  deny.addEventListener('click', () => {
+    if (!setPreference('deny')) {
+      try { localStorage.removeItem(key); } catch {}
+    }
+    stop();
+  });
+  window.addEventListener('storage', event => {
+    if ((event.key === key || event.key === null) && getPreference() !== 'allow') stop();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && (!permitted() || getPreference() !== 'allow')) stop();
+  });
+  reflect(false);
+  start();
+})();
+</script></body></html>
