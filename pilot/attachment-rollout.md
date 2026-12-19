@@ -1,0 +1,7 @@
+# Private admissions documents: release gate
+
+The current SMS pilot does not accept files. Start the Dropzone wizard in admissions, not in the public landing page. Keep the native picker and require explicit confirmation. Do not upload or expose documents through the attendance, grades or guardian summary endpoints.
+
+Every file must be associated server-side with an application in the user's active school. A registrar can access admissions records only within that school. A guardian can access documents only for an application specifically linked to them and only where policy permits it. Revocation must take effect on the next request; classroom assignment alone grants no admissions-document access. Store in a private one-school namespace using opaque keys. Validate actual bytes for PDF, PNG and JPEG; accept images only for image fields. Bound file sizes and counts and use generic log details, short-lived authorized downloads or authorized streaming, and an explicit retention and deletion workflow.
+
+Before enabling anything, verify protected staging with fictional learners in two schools, an assigned guardian, an unlinked guardian, a teacher, a registrar and a revoked account. Confirm cross-school denial, type mismatch rejection, duplicate handling, search/listing privacy, and complete synthetic cleanup. Do not upload real student records or modify production settings as part of these checks.
