@@ -86,3 +86,24 @@ test('audit failure rolls back the admission and attendance writes',t=>{
   assert.equal(svc.guardianAttendance(p('family'),'A01',day).status,'not_recorded');
   db.close();
 });
+
+test('class totals exclude pending and other schools and recheck teacher assignment',t=>{
+  const file=fixture(t);
+  const svc=openSchoolPilot(file);
+  t.after(()=>svc.close());
+  const db=new DatabaseSync(file);
+  t.after(()=>db.close());
+  db.exec(`INSERT INTO learner VALUES ('east','A03','red','enrolled'),('east','A04','red','enrolled'),('east','A05','red','pending');
+    UPDATE learner SET state='enrolled' WHERE id='A01';
+    INSERT INTO attendance VALUES ('east','A01','2026-12-18','present'),('east','A03','2026-12-18','absent'),
+      ('west','A01','2026-12-18','absent'),('east','A04','2026-12-17','present');`);
+  assert.deepEqual(svc.classAttendanceSummary(p('class'),'red',day),{status:'ok',enrolled:3,present:1,absent:1,unrecorded:1});
+  assert.deepEqual(svc.classAttendanceSummary(p('class','west'),'red',day),{status:'ok',enrolled:1,present:0,absent:1,unrecorded:0});
+  for (const subject of ['registry','family','other-class','revoked']) {
+    assert.deepEqual(svc.classAttendanceSummary(p(subject),'red',day),{status:'denied'});
+  }
+  assert.deepEqual(svc.classAttendanceSummary(p('class'),'red','2026-02-30'),{status:'invalid'});
+  db.exec("DELETE FROM teacher_class WHERE school='east' AND subject='class'");
+  assert.deepEqual(svc.classAttendanceSummary(p('class'),'red',day),{status:'denied'});
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM audit').get().n,0);
+});

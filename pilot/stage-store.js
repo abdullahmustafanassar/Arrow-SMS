@@ -1,3 +1,4 @@
+import {attendanceSummaryQuery,toAttendanceSummary} from './attendance-summary.js';
 export const SMS_SYNTHETIC_SCHEMA = `
 CREATE TABLE IF NOT EXISTS member (
   school TEXT NOT NULL, subject TEXT NOT NULL,
@@ -106,6 +107,14 @@ export async function openStageStore({env, trustedStageHost, connect, rollbackOn
         await exec('INSERT INTO attendance(school,learner,day,state) VALUES (?,?,?,?)',p.school,id,day,state);
         await audit(exec,p,id,state,day);
         return {status:'saved'};
+      });
+    },
+    async classAttendanceSummary(p,classId,day) {
+      if (!valid(p,classId) || !validDay(day)) return {status:'invalid'};
+      return run(async get => {
+        if ((await role(get,p))?.role !== 'teacher' ||
+          !await get('SELECT 1 FROM teacher_class WHERE school=? AND subject=? AND class=?',p.school,p.subject,classId)) return {status:'denied'};
+        return toAttendanceSummary(await get(attendanceSummaryQuery,day,p.school,classId));
       });
     },
     async guardianAttendance(p,id,day) {
