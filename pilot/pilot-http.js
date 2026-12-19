@@ -48,7 +48,7 @@ export function createPilotHandler({store,verifySession}={}) {
           Object.keys(body).length!==expected.split(',').length ||
           !expected.split(',').every(key=>Object.hasOwn(body,key)) ||
           !Object.values(body).every(v=>typeof v==='string')) return error(400,'invalid');
-      const result=invoke(store,{school:principal.school,subject:principal.subject},body);
+      const result=await invoke(store,{school:principal.school,subject:principal.subject},body);
       const code=codes.get(result.status);
       if (!code) return error(503,'unavailable');
       if (result.status==='denied') return error(404,'not_found');
