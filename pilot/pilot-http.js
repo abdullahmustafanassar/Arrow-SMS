@@ -1,4 +1,5 @@
-const writeOps = new Map([
+const pilotOps = new Map([
+  ['/pilot/class-attendance-summary', ['classId,day', (store,p,b)=>store.classAttendanceSummary(p,b.classId,b.day)]],
   ['/pilot/admissions', ['learner', (store,p,b)=>store.admit(p,b.learner)]],
   ['/pilot/attendance', ['day,learner,state', (store,p,b)=>store.recordAttendance(p,b.learner,b.day,b.state)]],
   ['/pilot/guardian-attendance', ['day,learner', (store,p,b)=>store.guardianAttendance(p,b.learner,b.day)]],
@@ -15,7 +16,7 @@ export function createPilotHandler({store,verifySession}={}) {
     res.setHeader('X-Content-Type-Options','nosniff');
     const respond=(code,payload)=>{res.statusCode=code;res.end(JSON.stringify(payload));};
     const error=(code,status)=>respond(code,{status});
-    if (!writeOps.has(req.url)) return error(404,'not_found');
+    if (!pilotOps.has(req.url)) return error(404,'not_found');
     if (req.method!=='POST') {
       res.setHeader('Allow','POST');
       return error(405,'method_not_allowed');
@@ -43,7 +44,7 @@ export function createPilotHandler({store,verifySession}={}) {
       let body;
       try {body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));}
       catch {return error(400,'invalid');}
-      const [expected,invoke]=writeOps.get(req.url);
+      const [expected,invoke]=pilotOps.get(req.url);
       if (!body || typeof body!=='object' || Array.isArray(body) ||
           Object.keys(body).length!==expected.split(',').length ||
           !expected.split(',').every(key=>Object.hasOwn(body,key)) ||

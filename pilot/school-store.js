@@ -1,3 +1,4 @@
+import {attendanceSummaryQuery,toAttendanceSummary} from './attendance-summary.js';
 import { DatabaseSync } from 'node:sqlite';
 
 const schema = `
@@ -88,6 +89,14 @@ export function openSchoolPilot(filename) {
         db.prepare('INSERT INTO attendance(school,learner,day,state) VALUES (?,?,?,?)').run(school,id,day,state);
         audit.run(school,subject,id,state,day);
         return {status:'saved'};
+      });
+    },
+    classAttendanceSummary(principal,classId,day) {
+      if (!scoped(principal,classId) || !validDay(day)) return {status:'invalid'};
+      const {school,subject}=principal;
+      return tx(()=>{
+        if (member.get(school,subject)?.role!=='teacher' || !assigned.get(school,subject,classId)) return {status:'denied'};
+        return toAttendanceSummary(db.prepare(attendanceSummaryQuery).get(day,school,classId));
       });
     },
     guardianAttendance(principal,id,day) {

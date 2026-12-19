@@ -11,3 +11,5 @@ Do not use this local SQLite adapter in Vercel production or point it at Turso. 
 ## Private HTTP entry point
 
 `pilot/pilot-http.js` is an unmounted Node handler, used only by a loopback acceptance test with a synthetic session verifier. It requires an injected trusted verifier and uses its school and subject; body/query identity fields are rejected. No unauthenticated route, fixture key, or prototype sign-in is available on Vercel. Protected staging requires a real session verifier with expiry, issuer, audience and revocation validation as applicable; deny-default route mounting, TLS and abuse controls; and a dedicated staging Turso adapter with transactional migrations and fictional fixtures. The loopback adapter is not an authorization claim for hosted SMS.
+
+The private class attendance summary returns only enrolled, present, absent and unrecorded counts for one date. Only a currently assigned teacher may read it; it returns no student identifiers, does not create records or audit writes, and is not exposed by Vercel.

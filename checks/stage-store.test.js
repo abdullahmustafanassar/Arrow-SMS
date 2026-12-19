@@ -20,7 +20,7 @@ function fixture(t) {
     let closed=false;
     return {get closed(){return closed},async execute({sql,args}){
       const st=db.prepare(sql);
-      return sql.startsWith('SELECT')?{rows:st.all(...args)}:st.run(...args);
+      return sql.trimStart().startsWith('SELECT')?{rows:st.all(...args)}:st.run(...args);
     },async rollback(){db.exec('ROLLBACK');closed=true},async commit(){db.exec('COMMIT');closed=true},close(){if(!closed) db.exec('ROLLBACK');}};
   }});
   return {db,connect};
@@ -64,6 +64,15 @@ test('private HTTP lifecycle with async SQL, role scope, audit and atomic rollba
   assert.equal((await submit('attendance','teacher',a))[0],201);
   assert.deepEqual(await submit('attendance','teacher',a),[200,{status:'unchanged'}]);
   assert.deepEqual(await submit('guardian-attendance','guardian',{learner:a.learner,day:a.day}),[200,{status:'ok',state:'present'}]);
+  const summary={classId:'class-a',day:a.day};
+  assert.deepEqual(await submit('class-attendance-summary','teacher',summary),[200,{status:'ok',enrolled:1,present:1,absent:0,unrecorded:0}]);
+  assert.deepEqual(await submit('class-attendance-summary','outsider',summary),[200,{status:'ok',enrolled:0,present:0,absent:0,unrecorded:0}]);
+  assert.deepEqual(await submit('class-attendance-summary','guardian',summary),[404,{status:'not_found'}]);
+  assert.deepEqual(await submit('class-attendance-summary','registrar',summary),[404,{status:'not_found'}]);
+  assert.deepEqual(await submit('class-attendance-summary','teacher',{...summary,school:'south'}),[400,{status:'invalid'}]);
+  assert.deepEqual(await submit('class-attendance-summary','teacher',{...summary,classId:'missing'}),[404,{status:'not_found'}]);
+  db.exec("DELETE FROM teacher_class WHERE school='north' AND subject='teach'");
+  assert.deepEqual(await submit('class-attendance-summary','teacher',summary),[404,{status:'not_found'}]);
   db.exec("UPDATE member SET active=0 WHERE subject='guardian'");
   assert.equal((await submit('guardian-attendance','guardian',{learner:a.learner,day:a.day}))[0],404);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM audit').get().n,2);
